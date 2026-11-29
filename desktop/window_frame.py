@@ -96,30 +96,23 @@ def begin_drag(window: Any) -> None:
     form.BeginInvoke(Action(start))
 
 
-def apply_backdrop(window: Any, style: str, dark: bool) -> bool:
-    """Apply the selected Win32 backdrop on the window's UI thread."""
+def apply_backdrop(window: Any, style: str, dark: bool) -> None:
+    """Match the window to the theme without extending the native caption."""
     if style not in ("clear", "glass", "mica", "solid"):
-        return False
+        return
     import ctypes
     from ctypes.wintypes import HWND
     from System.Drawing import Color
 
     native = window.native
     webview = getattr(native, "webview", None)
-    if webview is None or not hasattr(webview, "DefaultBackgroundColor"):
-        return False
+    if webview is None:
+        return
     hwnd = HWND(native.Handle.ToInt64())
-    dwm = ctypes.windll.dwmapi
     theme = ctypes.c_int(bool(dark))
-    dwm.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(theme), ctypes.sizeof(theme))
-    backdrop = ctypes.c_int({"mica": 2, "glass": 3}.get(style, 1))
-    applied = dwm.DwmSetWindowAttribute(hwnd, 38, ctypes.byref(backdrop), ctypes.sizeof(backdrop)) == 0
-    native_material = applied and style in ("mica", "glass")
-    margins = (ctypes.c_int * 4)(*([-1] * 4 if native_material else [0] * 4))
-    if dwm.DwmExtendFrameIntoClientArea(hwnd, ctypes.byref(margins)) != 0:
-        native_material = False
+    ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(theme), ctypes.sizeof(theme))
     native.Opacity = 0.91 if style == "clear" else 1.0
     base = Color.FromArgb(27, 27, 31) if dark else Color.FromArgb(241, 241, 244)
-    native.BackColor = Color.Black if native_material else base
-    webview.DefaultBackgroundColor = Color.Transparent if native_material else base
-    return native_material
+    native.BackColor = base
+    if hasattr(webview, "DefaultBackgroundColor"):
+        webview.DefaultBackgroundColor = base

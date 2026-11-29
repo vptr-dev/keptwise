@@ -117,47 +117,26 @@ html:not([data-look="ready"]) body {
 
 /* ---------- the backdrop and frosted glass ---------- */
 
-/* A Mica-style backdrop (the Windows 11 material): one calm, even surface
-   with wide, faint washes of colour, as if a blurred wallpaper sat far
-   behind it, and a fine grain on top. Drawn here, so it looks the same on
-   every PC. */
+/* Local materials keep contrast steady across wallpapers and Windows themes. */
 body {
   background-color: #f1f1f4;
 }
 html.dark body {
   background-color: #1b1b1f;
 }
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E"),
-    radial-gradient(90rem 60rem at 0% 0%, color-mix(in oklab, var(--color-indigo-400) 16%, transparent), transparent 65%),
-    radial-gradient(80rem 56rem at 100% 8%, color-mix(in oklab, var(--color-sky-300) 12%, transparent), transparent 65%),
-    radial-gradient(90rem 60rem at 60% 110%, color-mix(in oklab, var(--color-rose-300) 9%, transparent), transparent 65%);
+html[data-background="mica"] body {
+  background-image: linear-gradient(160deg, #f6f6f7, #edeef0);
 }
-html.dark body::before {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .7 0 0 0 0 .7 0 0 0 0 .7 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E"),
-    radial-gradient(90rem 60rem at 0% 0%, color-mix(in oklab, var(--color-indigo-500) 13%, transparent), transparent 65%),
-    radial-gradient(80rem 56rem at 100% 8%, color-mix(in oklab, var(--color-sky-500) 8%, transparent), transparent 65%),
-    radial-gradient(90rem 60rem at 60% 110%, color-mix(in oklab, var(--color-rose-500) 6%, transparent), transparent 65%);
+html.dark[data-background="mica"] body {
+  background-image: linear-gradient(160deg, #242427, #1c1c1f);
 }
-
-/* Keep a readable page when Windows can't provide a system material. */
-html[data-background="solid"] body::before,
-html[data-background="clear"] body::before,
-html[data-native-backdrop="on"] body::before {
-  display: none;
+html[data-background="glass"] body {
+  background-image: radial-gradient(ellipse at 18% 0%, #fdfdfe 0%, transparent 58%),
+    linear-gradient(145deg, #e6e7eb, #cfd1d7);
 }
-html[data-native-backdrop="on"] body {
-  background-color: transparent;
-}
-html[data-background="glass"]:not([data-native-backdrop="on"]) body::before {
-  opacity: 0.6;
+html.dark[data-background="glass"] body {
+  background-image: radial-gradient(ellipse at 18% 0%, #424248 0%, transparent 56%),
+    linear-gradient(145deg, #2b2b30, #18181b);
 }
 /* A fine glassy edge round the whole window, the same all the way round
    (a touch brighter along the top, where the light comes from) so no corner
@@ -693,10 +672,33 @@ html[data-tips="off"] .kw-tip {
 }
 
 
-html[data-background="solid"] :is(.kw-glass, .kw-glass-pop) {
+html:is([data-background="mica"], [data-background="solid"]) :is(.kw-glass, .kw-glass-pop) {
   background-color: #fff;
   backdrop-filter: none;
 }
-html.dark[data-background="solid"] :is(.kw-glass, .kw-glass-pop) {
-  background-color: var(--color-zinc-900);
+html.dark:is([data-background="mica"], [data-background="solid"]) :is(.kw-glass, .kw-glass-pop) {
+  background-color: #28282b;
+}
+html[data-background="glass"] .kw-glass {
+  background-color: rgb(255 255 255 / 0.76);
+  backdrop-filter: blur(22px);
+}
+html.dark[data-background="glass"] .kw-glass {
+  background-color: rgb(32 32 35 / 0.84);
+}
+html[data-background="glass"] .kw-glass-pop {
+  background-color: rgb(255 255 255 / 0.95);
+  backdrop-filter: blur(28px);
+}
+html.dark[data-background="glass"] .kw-glass-pop {
+  background-color: rgb(37 37 40 / 0.96);
+}
+@media (prefers-reduced-transparency: reduce) {
+  html[data-background="glass"] :is(.kw-glass, .kw-glass-pop) {
+    background-color: #fff;
+    backdrop-filter: none;
+  }
+  html.dark[data-background="glass"] :is(.kw-glass, .kw-glass-pop) {
+    background-color: #28282b;
+  }
 }

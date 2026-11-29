@@ -189,23 +189,17 @@ export function useLook() {
   useEffect(() => {
     const root = document.documentElement;
     const style = look.background ?? "mica";
-    let request = 0;
     const apply = () => {
       const bridge = (window as Window & { pywebview?: { api?: {
-        appearance?: (style: BackgroundStyle, dark: boolean, sequence: number) => Promise<boolean>;
+        appearance?: (style: BackgroundStyle, dark: boolean, sequence: number) => Promise<void>;
       } } }).pywebview?.api;
-      const current = ++request;
-      root.removeAttribute("data-native-backdrop");
-      void bridge?.appearance?.(style, root.classList.contains("dark"), ++backdropSequence).then(native => {
-        if (current === request && native) root.dataset.nativeBackdrop = "on";
-      }).catch(() => undefined);
+      void bridge?.appearance?.(style, root.classList.contains("dark"), ++backdropSequence).catch(() => undefined);
     };
     const media = window.matchMedia?.("(prefers-color-scheme: dark)");
     apply();
     window.addEventListener("pywebviewready", apply);
     if (look.theme === "system") media?.addEventListener("change", apply);
     return () => {
-      request++;
       window.removeEventListener("pywebviewready", apply);
       media?.removeEventListener("change", apply);
     };

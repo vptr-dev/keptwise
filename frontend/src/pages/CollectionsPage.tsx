@@ -88,6 +88,7 @@ export default function CollectionsPage({ selection = null }: { selection?: stri
   const [overview, setOverview] = useState<CollectionsOverview | null>(null);
   const [items, setItems] = useState<Item[]>([]); // All with notes
   const [saveSearch, setSaveSearch] = useState<{ collectionId: number; text: string } | null>(null);
+  const [includeNested, setIncludeNested] = useState(false);
   const searchRequest = useRef(0);
   const [saves, setSaves] = useState<{ total: number; items: LibraryItem[] } | null>(null); // the open collection's own saves
   const [problem, setProblem] = useState<{ text: string; code: string | null } | null>(null);
@@ -113,6 +114,7 @@ export default function CollectionsPage({ selection = null }: { selection?: stri
 
   const searchText = saveSearch?.collectionId === openId ? saveSearch.text : "";
   const searchQuery = searchText.trim();
+  const searchNested = Boolean(searchQuery) && includeNested;
 
   const refreshLists = useCallback(() => {
     sortingApi.collections().then(setOverview).catch((e) => setProblem({ text: errorText(e), code: null }));
@@ -125,7 +127,7 @@ export default function CollectionsPage({ selection = null }: { selection?: stri
     } else if (openId !== null) {
       const request = ++searchRequest.current;
       libraryApi
-        .items({ ...DEFAULT_QUERY, q: searchQuery, collection_id: String(openId) }, 0, false)
+        .items({ ...DEFAULT_QUERY, q: searchQuery, collection_id: String(openId) }, 0, searchNested)
         .then((page) => {
           if (request === searchRequest.current) setSaves({ total: page.total, items: page.items });
         })
@@ -133,7 +135,7 @@ export default function CollectionsPage({ selection = null }: { selection?: stri
           if (request === searchRequest.current) setProblem({ text: errorText(e), code: null });
         });
     }
-  }, [viewKey, openId, searchQuery]);
+  }, [viewKey, openId, searchQuery, searchNested]);
   useEffect(() => {
     setItems([]);
     setSaves(null);
@@ -143,6 +145,7 @@ export default function CollectionsPage({ selection = null }: { selection?: stri
     setAdding(false);
     setDetails(false);
     setSaveSearch(null);
+    setIncludeNested(false);
   }, [viewKey]);
   useEffect(() => {
     setSaves(null);
@@ -332,7 +335,7 @@ export default function CollectionsPage({ selection = null }: { selection?: stri
     if (!saves || openId === null) return;
     const request = ++searchRequest.current;
     try {
-      const page = await libraryApi.items({ ...DEFAULT_QUERY, q: searchQuery, collection_id: String(openId) }, saves.items.length, false);
+      const page = await libraryApi.items({ ...DEFAULT_QUERY, q: searchQuery, collection_id: String(openId) }, saves.items.length, searchNested);
       if (request === searchRequest.current) setSaves({ total: page.total, items: [...saves.items, ...page.items] });
     } catch (e) {
       if (request === searchRequest.current) setProblem({ text: errorText(e), code: null });
@@ -559,19 +562,25 @@ export default function CollectionsPage({ selection = null }: { selection?: stri
               )}
 
               {!wanted && opened && (
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <input type="search" aria-label="Search saves in this collection" placeholder="Search saves in this collection"
                     className={`${inputClass} max-w-md`} value={searchText}
                     onChange={(event) => setSaveSearch({ collectionId: opened.id, text: event.target.value })} />
+                  <select aria-label="Collection search scope" value={includeNested ? "nested" : "current"}
+                    className={`${inputClass} w-auto`}
+                    onChange={event => setIncludeNested(event.target.value === "nested")}>
+                    <option value="current">This collection only</option>
+                    <option value="nested">Include subcollections</option>
+                  </select>
                   {searchQuery && saves && <span role="status" className="text-sm text-zinc-500">
                     {saves.total.toLocaleString()} {saves.total === 1 ? "match" : "matches"}
                   </span>}
                 </div>
               )}
               {!wanted && opened && searchQuery && saves?.total === 0 &&
-                <p className="text-sm text-zinc-500">No saves in this collection match your search.</p>}
+                <p className="text-sm text-zinc-500">{searchNested ? "No saves in this collection or its subcollections match." : "No saves in this collection match your search."}</p>}
 
-              {/* Then the saves that sit right in this collection. */}
+              {/* The open collection, with descendants included when requested in search. */}
               {!wanted && opened && saves && saves.items.length > 0 && (
                 <>
                   {folders.length > 0 && <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Saves in {opened.name}</h3>}
@@ -584,8 +593,8 @@ export default function CollectionsPage({ selection = null }: { selection?: stri
                           selected={pickedSaves.includes(item.id)}
                           onSelect={(event) => pickSave(item, event)}
                           dragIds={pickedSaves.includes(item.id) ? pickedSaves : undefined}
-                          fromId={opened.id}
-                          from={{ id: opened.id, name: opened.name }}
+                          fromId={searchNested ? null : opened.id}
+                          from={searchNested ? null : { id: opened.id, name: opened.name }}
                           onChange={updateSave}
                           menuItems={
                             pickedSaves.length > 1 && pickedSaves.includes(item.id)
@@ -616,7 +625,7 @@ export default function CollectionsPage({ selection = null }: { selection?: stri
             {pickedSaves.length > 0 && opened && (
               <BulkBar
                 ids={pickedSaves}
-                shownIn={opened.id}
+                shownIn={searchNested ? null : opened.id}
                 onDone={() => {
                   refreshItems();
                   refreshLists();

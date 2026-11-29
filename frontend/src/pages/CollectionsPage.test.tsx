@@ -108,13 +108,15 @@ test("a space shows its top collections; opening one shows what's inside first, 
   expect(window.location.hash).toBe("#/collections");
 });
 
-test("search within the open collection keeps the server query scoped to its own saves", async () => {
+test("collection search switches between direct saves and the whole branch", async () => {
   const calls = fakeBackend(base({
     "GET /api/library/items": (_body: unknown, url: string) => {
       const query = new URL(url, "http://localhost").searchParams;
       const matching = query.get("q") === "atoms";
       const item = libraryItem({ id: matching ? 8 : 7, title: matching ? "Atoms explained" : "Periodic table song" });
-      return { total: 1, offset: 0, items: [item] };
+      const nested = matching && query.get("include_sub") !== "false";
+      const items = nested ? [item, libraryItem({ id: 9, title: "Atoms in Chemistry" })] : [item];
+      return { total: items.length, offset: 0, items };
     },
   }));
   render(<CollectionsPage selection="1" />);
@@ -125,6 +127,14 @@ test("search within the open collection keeps the server query scoped to its own
   const request = calls.find(call => call.url.includes("q=atoms"));
   expect(request?.url).toContain("collection_id=1");
   expect(request?.url).toContain("include_sub=false");
+  const scope = screen.getByRole("combobox", { name: "Collection search scope" });
+  fireEvent.change(scope, { target: { value: "nested" } });
+  expect(await screen.findByText("Atoms in Chemistry")).toBeInTheDocument();
+  const branch = calls.filter(call => call.url.includes("q=atoms")).at(-1);
+  expect(branch?.url).toContain("collection_id=1");
+  expect(branch?.url).not.toContain("include_sub=false");
+  fireEvent.change(scope, { target: { value: "current" } });
+  await waitFor(() => expect(screen.queryByText("Atoms in Chemistry")).toBeNull());
 });
 
 test("a new collection is made where you are: in the open collection, or in the chosen space", async () => {

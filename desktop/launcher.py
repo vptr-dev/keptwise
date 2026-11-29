@@ -191,21 +191,17 @@ class WindowControls:
 
         threading.Thread(target=dispatch, daemon=True).start()
 
-    def appearance(self, style: str, dark: bool, generation: int) -> bool:
+    def appearance(self, style: str, dark: bool, generation: int) -> None:
         if self._window is None or self._window.native is None or sys.platform != "win32":
-            return False
+            return
         from System import Action
 
-        result = False
-
         def apply():
-            nonlocal result
             if generation > self._backdrop_generation:
                 self._backdrop_generation = generation
-                result = window_frame.apply_backdrop(self._window, style, dark)
+                window_frame.apply_backdrop(self._window, style, dark)
 
         self._window.native.Invoke(Action(apply))
-        return result
 
     def save_library_backup(self):
         from app.library.backup import write_backup

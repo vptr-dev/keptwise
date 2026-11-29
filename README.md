@@ -14,7 +14,7 @@ It runs on your PC with no Keptwise account or tracking. A free local AI can wor
 - **Import** the data export from each platform (just drag the zip in). You can also paste a link to add a single video from any supported platform. Importing again only adds new saves.
 - **Transcripts** made on your PC with Whisper. In **Sort**, retry videos with no detected speech, retry failed downloads, or recheck videos marked unavailable. Open a save to retry it on its own, or use **Video problems** to see recorded errors and unavailable videos.
 - **Notes**: a summary, key details and next steps for every save.
-- **Collections** organized by hand or with AI suggestions that you can review and approve. Search the saves in the collection you have open.
+- **Collections** organized by hand or with AI suggestions that you can review and approve. Search the current collection, with the option to include its subcollections.
 - **Plans**: tick off a recipe's or a trip's steps as you go.
 - **Search** captions, transcripts and notes by word or idea. Filter by collection, tag, or creator. Tag, file, plan, or archive saves directly from the results.
 - **Assistant** chats about your library, asks for details when a request is unclear, and can find or organise saves. Undo the Assistant’s latest library edit from its reply.
